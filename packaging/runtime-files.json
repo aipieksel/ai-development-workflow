@@ -147,6 +147,7 @@
     "scripts/capture_conversation.py",
     "scripts/chatgpt_bridge.py",
     "scripts/checklist_payload.py",
+    "scripts/checklist_parser.py",
     "scripts/contribution_scout.py",
     "scripts/create_plan_record.py",
     "scripts/finalize_plan_record.py",

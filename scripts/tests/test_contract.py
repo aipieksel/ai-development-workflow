@@ -54,11 +54,17 @@ class ContractTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.record, self.data = fixture(self.root)
 
     def test_ready_plan(self):
         self.assertTrue(gate(*select(self.root), self.root))
+
+    def test_direct_gate_accepts_tmp_path_alias(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as temporary:
+            root = Path(temporary)
+            record, data = fixture(root)
+            self.assertTrue(gate(record, data, root))
 
     def test_missing_criticism_blocks_execution(self):
         self.data["critiqueOutcome"] = "not_requested"

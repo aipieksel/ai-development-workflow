@@ -123,6 +123,7 @@ def gate(record, data, project_root, resume=False, *, planning=False, require_cr
     if data.get("contractVersion") != 2:
         raise ValueError("legacy record: inspect and migrate to contractVersion 2 before execution")
     project = Path(project_root).expanduser().resolve(strict=True)
+    record = Path(record).expanduser().resolve(strict=True)
     if data.get("projectRoot") != str(project):
         raise ValueError("projectRoot mismatch; rebind only after verifying project identity and sources")
     if data.get("recordPath") != str(record.relative_to(project)):

@@ -19,6 +19,13 @@ surfaces. When that inspection adds material evidence, run a refined search. The
 helper is `python3 scripts/workflow_catalog.py --search "<task>" --refined-query "<task plus inspected evidence>" --format json`.
 If Python is unavailable, search the packaged JSON with the host's normal file tools.
 
+For every task-bearing **Auto** invocation, dispatch at least one actual worker other than
+the coordinator before final mode and team selection. Give an Investigator the request,
+provisional discovery and relevant source to assess intent, impact and specialist lenses;
+inspect its returned result and retain its real identity. A planned row or coordinator
+self-assessment does not satisfy this step. If dispatch is unavailable, leave Auto unresolved
+and report the blocker. The task's two-distinct-worker minimum still applies.
+
 Treat results as grouped, explainable **candidates**, never permission or semantic proof. Inspect
 the shortlist's use/avoid evidence; select applicable recipes, specialist lenses, operations,
 capabilities and references; read every selected instruction file completely; and pass the full

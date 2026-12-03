@@ -100,6 +100,14 @@ class FocusedSelectionTests(unittest.TestCase):
         self.assertEqual(result["checkedEntryCount"], 3)
         self.assertLess(result["checkedEntryCount"], result["catalogueEntryCount"])
 
+    def test_auto_assessment_receipt_survives_catalogue_selection(self):
+        selected = self.selection("mode:build")
+        selected["originMode"] = "auto"
+        selected["autoAssessment"] = {"coordinatorId": "fixture-coordinator", "workerId": "fixture-investigator",
+                                      "result": "The source inspection supports this Build route.",
+                                      "evidence": ["fixture:returned-auto-assessment"]}
+        self.valid(selected)
+
     def test_legacy_catalogue_selection_is_readable_but_not_execution_admissible(self):
         legacy = self.selection("mode:plan", intent="plan")
         inspected = validate_selection(legacy, self.catalog)

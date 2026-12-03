@@ -84,6 +84,12 @@ def redact(value):
     if isinstance(value, (tuple, list)):
         return [redact(v) for v in value]
     if isinstance(value, str):
+        try:
+            structured = json.loads(value)
+        except ValueError:
+            structured = None
+        if isinstance(structured, (dict, list)):
+            return json.dumps(redact(structured), ensure_ascii=False)[:2000]
         value = re.sub(r'(?i)(Bearer\s+)\S+', r'\1[REDACTED]', value)
         value = re.sub(r'(?i)((?:password|passwd|token|secret|api[-_]?key|authorization|cookie|credential)[\w-]*\s*[=:]\s*)[^\s&,;]+', r'\1[REDACTED]', value)
         value = re.sub(r'(https?://)[^\s/@]+:[^\s/@]+@', r'\1[REDACTED]@', value)
@@ -95,12 +101,19 @@ def redact(value):
 
 
 def safe_argv(argv):
+    opaque = {'-c', '-e', '--eval', '--text', '--prompt', '--input', '--data', '--data-raw',
+              '--data-binary', '--data-urlencode', '--data-ascii', '-d', '--json', '--form', '-F',
+              '--header', '-H'}
     result, mask = [], False
     for arg in argv:
         if mask:
             result.append('[REDACTED]'); mask = False
-        elif arg in {'-c', '-e', '--eval', '--text', '--prompt', '--input'}:
+        elif arg in opaque:
             result.append(arg); mask = True
+        elif any(arg.startswith(flag + '=') for flag in opaque if flag.startswith('--')):
+            result.append(arg.split('=', 1)[0] + '=[REDACTED]')
+        elif arg.startswith(('-d', '-F', '-H')) and len(arg) > 2:
+            result.append(arg[:2] + '[REDACTED]')
         elif arg.startswith('-') and _SECRET.search(arg.split('=', 1)[0]):
             result.append(arg.split('=', 1)[0] + ('=[REDACTED]' if '=' in arg else ''))
             mask = '=' not in arg

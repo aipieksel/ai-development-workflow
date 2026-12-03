@@ -419,6 +419,7 @@ def pending_contract(workflow="G1", *, write_scope="repo-write-scoped"):
             "selection": {"selectionSchema": "ai-development-workflow/selection-v2",
                           "discovery": pending_discovery(),
                           "workflow": workflow, "mode": None, "reason": "", "reviewPolicy": "independent",
+                          "autoAssessment": None,
                           "routing": pending_routing(),
                           "uiContext": {"applicable": None, "kind": None, "reason": ""},
                           "verificationContext": {"required": None, "triggers": [], "reason": ""},

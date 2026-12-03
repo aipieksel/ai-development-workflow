@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -54,8 +55,12 @@ def create_record(project_root: Path, title: str, preset: str = "G1") -> dict[st
     number = next_number(root, date)
     while True:
         record = root / f"{date}-{number:05d}-{slug}"
+        pending = root / f".{record.name}.pending"
+        if record.exists():
+            number += 1
+            continue
         try:
-            record.mkdir()
+            pending.mkdir()
             break
         except FileExistsError:
             number += 1
@@ -67,8 +72,6 @@ def create_record(project_root: Path, title: str, preset: str = "G1") -> dict[st
         "critique.md": f"# Plan critique: {clean_title}\n\n> Status: pending\n\n_No critique has been performed._\n",
         "results.md": f"# Execution results: {clean_title}\n\n> Status: not-started\n\n_No implementation has been executed._\n",
     }
-    for name, content in markdown.items():
-        (record / name).write_text(content, encoding="utf-8")
     metadata = {
         "schema": "project-development-plan/v1",
         "contractVersion": 2,
@@ -95,7 +98,16 @@ def create_record(project_root: Path, title: str, preset: str = "G1") -> dict[st
         "updatedAt": now.isoformat(),
         "files": ["checklist.md", "fix-plan.md", "test-plan.md", "critique.md", "results.md"],
     }
-    (record / "record.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    try:
+        for name, content in markdown.items():
+            (pending / name).write_text(content, encoding="utf-8")
+        (pending / "record.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+        if record.exists():
+            raise FileExistsError(f"record path already exists: {record}")
+        pending.rename(record)
+    finally:
+        if pending.exists():
+            shutil.rmtree(pending)
     return {"status": "initialized", "recordPath": str(record), "files": metadata["files"] + ["record.json"]}
 
 

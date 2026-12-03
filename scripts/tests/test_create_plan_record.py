@@ -5,9 +5,13 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import sys
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "create_plan_record.py"
+sys.path.insert(0, str(SCRIPT.parent))
+from create_plan_record import create_record
 
 
 class CreatePlanRecordTests(unittest.TestCase):
@@ -44,6 +48,22 @@ class CreatePlanRecordTests(unittest.TestCase):
     def test_rejects_empty_title(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             self.assertEqual(self.run_script(Path(temporary), "---").returncode, 2)
+
+    def test_failed_write_leaves_no_partial_record(self) -> None:
+        original = Path.write_text
+
+        def fail_second_file(path, content, **kwargs):
+            if path.name == "fix-plan.md":
+                raise OSError("synthetic disk failure")
+            return original(path, content, **kwargs)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with patch.object(Path, "write_text", fail_second_file), self.assertRaisesRegex(OSError, "synthetic disk failure"):
+                create_record(root, "Repair account flow")
+            records = root / "documents/tasks/development"
+            self.assertEqual(list(records.iterdir()), [])
+            self.assertEqual(create_record(root, "Repair account flow")["status"], "initialized")
 
     def test_fresh_record_preserves_prior_open_and_complete_records(self) -> None:
         for status in ("blocked", "complete"):

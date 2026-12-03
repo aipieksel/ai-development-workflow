@@ -12,43 +12,88 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from contract_fixture import declare_policy, refresh_contract, fixture_assignment, declare_returned_contributions, make_readonly_contract
 from test_contract import fixture
 from route_workflow import execution_schedule, route, route_task
-from task_policy import ARCHITECT, ASSESSOR, FAST_ENGINEER, UI_DIRECTOR, VISUAL_REVIEWER, routing_requirements
+from task_policy import ARCHITECT, ASSESSOR, FAST_ENGINEER, INVESTIGATOR, UI_DIRECTOR, VISUAL_REVIEWER, routing_requirements
 from workflow_contract import briefing_binding, pending_contract, render_briefing, validate_contract
 
 
-def decision(mode="build", impact="small-localized", **facts):
+def decision(mode="build", impact="small-localized", *, review_kind="standalone", **facts):
     routing = {"impact": impact, "affectedPages": ["settings"], "affectedFeatures": ["settings labels"],
                "changedSharedContract": False, "architectureOrMigration": False,
                "reason": "Synthetic inspection establishes the affected requested surface and consumers.",
                "evidence": ["fixture:owner-and-consumer-inspection"]}
     routing.update(facts)
     return {"mode": mode, "routing": routing,
+            "intentBoundary": "write-authorized" if mode in {"build", "loop"} else "plan-only" if mode == "plan" else "read-only",
+            "reviewKind": review_kind if mode == "review" else None,
+            "autoAssessment": None,
             "uiContext": {"applicable": False, "kind": "none", "reason": "Synthetic backend-only scope."},
             "verificationContext": {"required": False, "triggers": [], "reason": "Synthetic single bounded validation."}}
 
 
+def auto_decision(*args, **kwargs):
+    selected = decision(*args, **kwargs)
+    selected["autoAssessment"] = {"coordinatorId": "fixture-coordinator", "workerId": "fixture-investigator",
+                                  "result": "Synthetic worker inspected the fixture task and recommended this mode and expertise.",
+                                  "evidence": ["fixture:returned-investigator-assessment"]}
+    return selected
+
+
 class RoutingPolicyTests(unittest.TestCase):
-    def test_small_auto_build_selects_existing_gb_with_three_real_worker_duties(self):
-        descriptor = route_task("Change the inspected local label", decision=decision())
+    def test_small_auto_build_reuses_completed_preselection_worker(self):
+        descriptor = route_task("Change the inspected local label", decision=auto_decision())
         self.assertEqual((descriptor["preset"], descriptor["resolvedMode"], descriptor["originMode"]), ("GB", "build", "auto"))
         self.assertEqual([row["agent"] for row in execution_schedule(descriptor) if row["kind"] == "agent"],
                          ["reviewer", "builder", "reviewer"])
+        self.assertEqual(descriptor["routingDecision"]["autoAssessment"]["workerId"], "fixture-investigator")
         self.assertFalse(descriptor["taskPolicy"]["dispatchesAgents"])
 
     def test_small_plan_and_review_do_not_become_builds(self):
         for mode in ("plan", "review"):
-            descriptor = route_task("A small request", decision=decision(mode))
+            descriptor = route_task("A small request", decision=auto_decision(mode))
             self.assertEqual(descriptor["mode"], mode)
             self.assertEqual(descriptor["writeScope"], "record-only")
             self.assertNotEqual(descriptor.get("preset"), "GB")
             self.assertTrue(any(row.get("agent") for row in execution_schedule(descriptor)))
+
+    def test_review_primary_role_follows_declared_operation(self):
+        for kind, primary in (("research", "investigator"), ("check", "verification-engineer"),
+                              ("standalone", "reviewer")):
+            with self.subTest(kind=kind):
+                descriptor = route_task("Inspect the existing work and report findings",
+                                        decision=auto_decision("review", impact="standard", review_kind=kind))
+                agents = [row["family"] for row in execution_schedule(descriptor) if row.get("family")]
+                self.assertEqual(agents[:2], [primary, "reviewer"])
+
+    def test_decision_requires_intent_boundary_and_review_kind(self):
+        missing = auto_decision()
+        del missing["intentBoundary"]
+        with self.assertRaisesRegex(ValueError, "intentBoundary"):
+            route_task("Plan a database migration. Do not change code.", decision=missing)
+        conflicting = auto_decision("review")
+        conflicting["intentBoundary"] = "write-authorized"
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            route_task("Review the current implementation; report only.", decision=conflicting)
+        missing_kind = auto_decision("review")
+        missing_kind["reviewKind"] = None
+        with self.assertRaisesRegex(ValueError, "reviewKind"):
+            route_task("Run the existing tests and report failures.", decision=missing_kind)
+
+    def test_auto_rejects_missing_or_self_assessment(self):
+        missing = auto_decision()
+        missing["autoAssessment"] = None
+        with self.assertRaisesRegex(ValueError, "actual worker distinct"):
+            route_task("Fix the inspected local label", decision=missing)
+        self_assessed = auto_decision()
+        self_assessed["autoAssessment"]["workerId"] = "fixture-coordinator"
+        with self.assertRaisesRegex(ValueError, "actual worker distinct"):
+            route_task("Fix the inspected local label", decision=self_assessed)
 
     def test_cross_cutting_auto_build_selects_architect_before_plan(self):
         for facts in ({"affectedPages": ["home", "account"]},
                       {"affectedFeatures": ["accounts", "billing"]},
                       {"changedSharedContract": True}, {"architectureOrMigration": True}):
             with self.subTest(facts=facts):
-                descriptor = route_task("A short task description", decision=decision(impact="cross-cutting", **facts))
+                descriptor = route_task("A short task description", decision=auto_decision(impact="cross-cutting", **facts))
                 self.assertEqual(descriptor["preset"], "GA")
                 schedule = execution_schedule(descriptor)
                 architect = next(i for i, row in enumerate(schedule) if row.get("agent") == "architect")
@@ -62,7 +107,7 @@ class RoutingPolicyTests(unittest.TestCase):
                 routing_requirements("build", decision(impact=impact, changedSharedContract=True)["routing"])
 
     def test_unknown_impact_requires_actual_assessment_without_source_writes(self):
-        descriptor = route_task("small quick simple change", decision=decision(impact="unknown", changedSharedContract=None))
+        descriptor = route_task("small quick simple change", decision=auto_decision(impact="unknown", changedSharedContract=None))
         self.assertEqual(descriptor["routingStatus"], "assessment-required")
         self.assertNotIn("preset", descriptor)
         schedule = execution_schedule(descriptor)
@@ -70,7 +115,7 @@ class RoutingPolicyTests(unittest.TestCase):
         self.assertFalse(any(row.get("writeScope") == "repo-write-scoped" for row in schedule))
 
     def test_scope_is_not_guessed_from_keywords_or_number_of_paths_in_request(self):
-        descriptor = route_task("architect all pages migration one two three", decision=decision())
+        descriptor = route_task("architect all pages migration one two three", decision=auto_decision())
         self.assertEqual(descriptor["preset"], "GB")
         unresolved = route_task("one tiny label")
         self.assertIsNone(unresolved["resolvedMode"])
@@ -94,7 +139,7 @@ class RoutingPolicyTests(unittest.TestCase):
 
     def test_auto_resolution_preserves_task_text_that_looks_like_controls(self):
         for text in ("--record output must remain literal", "G0 one route", "0 inspect", "recipe content-site-delivery"):
-            descriptor = route_task(text, decision=decision())
+            descriptor = route_task(text, decision=auto_decision())
             self.assertEqual(descriptor["preset"], "GB")
             self.assertEqual(descriptor["request"], text)
 
@@ -126,12 +171,12 @@ class RoutingPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit concrete mode"):
             route("plan inspect", decision=decision())
         with self.assertRaisesRegex(ValueError, "read-only boundary"):
-            route_task("fix", read_only=True, decision=decision())
+            route_task("fix", read_only=True, decision=auto_decision())
 
     def test_router_cli_consumes_host_decision_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "decision.json"
-            source.write_text(json.dumps(decision()))
+            source.write_text(json.dumps(auto_decision()))
             result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/route_workflow.py"),
                                      "--task", "local label", "--decision", str(source)],
                                     capture_output=True, text=True, timeout=10)
@@ -201,6 +246,32 @@ class WorkerAdmissionTests(unittest.TestCase):
     def test_auto_is_not_an_admitted_concrete_mode(self):
         self.contract["selection"]["mode"] = "auto"
         with self.assertRaisesRegex(ValueError, "Auto is only a selector"):
+            self.admit()
+
+    def test_auto_admission_requires_completed_distinct_assessor_in_roster(self):
+        self.complete_implementation()
+        selected = self.contract["selection"]
+        selected["originMode"] = "auto"
+        self.refresh()
+        with self.assertRaisesRegex(ValueError, "returned assessment"):
+            self.admit()
+        selected["autoAssessment"] = {"coordinatorId": "fixture:coordinator", "workerId": "fixture:auto-investigator",
+                                      "result": "The worker inspected the fixture request and recommended the selected route.",
+                                      "evidence": ["fixture:returned-auto-assessment"]}
+        self.refresh()
+        with self.assertRaisesRegex(ValueError, "completed Investigator"):
+            self.admit()
+        self.contract["roster"]["workers"].append({"id": "fixture:auto-investigator", "role": "Investigator",
+                                                      "status": "completed", "evidence": ["fixture:returned-auto-assessment"]})
+        self.contract["roster"]["profiles"].append({"name": INVESTIGATOR, "ownerId": "fixture:auto-investigator"})
+        self.refresh()
+        self.assertTrue(self.admit()["admitted"])
+        selected["autoAssessment"]["coordinatorId"] = "fixture:former-coordinator"
+        self.refresh()
+        self.assertTrue(self.admit()["admitted"])
+        selected["autoAssessment"]["workerId"] = "fixture:coordinator"
+        self.refresh()
+        with self.assertRaisesRegex(ValueError, "distinct actual worker"):
             self.admit()
 
     def test_no_solo_policy_even_for_trivial_or_user_requested_solo(self):

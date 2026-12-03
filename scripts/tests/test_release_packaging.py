@@ -108,6 +108,7 @@ class ReleasePackagingTests(unittest.TestCase):
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"Synthetic packaging exclusion fixture.\n")
+        (source / "packaging/plugin-template/.DS_Store").write_bytes(b"macOS metadata")
         report = BUILDER.build_release(source, self.workspace / "archives")
         self.assertEqual(len(report["archives"]), 2)
         self.assertEqual(report["plugin_skills"], 1)

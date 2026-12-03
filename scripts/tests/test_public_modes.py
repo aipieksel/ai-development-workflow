@@ -36,6 +36,10 @@ class PublicModeTests(unittest.TestCase):
                 self.assertEqual(descriptor["request"], text)
                 self.assertFalse(descriptor["requiresFullCatalogueReview"])
                 self.assertEqual(descriptor["selectionPolicy"], "focused")
+                schedule = execution_schedule(descriptor)
+                self.assertEqual([row.get("family") for row in schedule if row.get("kind") == "agent"],
+                                 ["investigator"])
+                self.assertEqual(schedule[-1]["operation"], "inspect-worker-result-before-auto-decision")
         readonly = route_task("Fix the implementation after this review", read_only=True)
         self.assertEqual(readonly["intentBoundary"], "read-only")
         self.assertEqual(readonly["request"], "Fix the implementation after this review")
@@ -92,6 +96,7 @@ class PublicModeTests(unittest.TestCase):
                 self.assertFalse(contract["prerequisitesCanBeSkipped"])
                 self.assertTrue(contract["actualAgentCountRequiresObservedLifecycle"])
                 self.assertFalse(contract["dispatchesAgents"])
+                self.assertEqual(contract["autoSelectionRequiresExternalWorker"], mode == "auto")
                 self.assertFalse(contract["provesPublication"])
                 policy = descriptor["uiPolicy"]
                 self.assertEqual(policy["specialist"], "specialist:ui-design")

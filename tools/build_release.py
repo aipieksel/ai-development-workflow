@@ -269,7 +269,8 @@ def load_sources(root: Path) -> tuple[dict[str, bytes], dict[str, bytes], dict]:
     for path in sorted(template_root.rglob("*")):
         if path.is_file():
             name = path.relative_to(template_root).as_posix()
-            require(not ignored(name), f"Cache/development file in plugin template: {name}")
+            if ignored(name):
+                continue
             require(
                 name in {"plugin.json", ".codex-plugin/plugin.json", "README.md"}
                 or name in {"assets/logo.png", "assets/composer.png"},

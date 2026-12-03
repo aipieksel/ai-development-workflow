@@ -31,6 +31,11 @@ no single-worker exemption. A role path, `agentCalls` row, planned identity, sta
 failed dispatch, second profile on one actor or repeated summary without independent inspection
 does not count. A short source-grounded no-findings report can count; finding a defect is not a quota.
 
+Auto begins with a real, distinct Investigator assessment of the request and relevant source
+before the coordinator settles its mode, impact and specialist lenses. Retain the observed
+worker identity and returned result; this assessment can count toward the task's two-worker
+minimum when it is useful and current. Missing dispatch leaves Auto unresolved.
+
 The primary worker does useful work. A different worker supplies a specific independent check,
 challenge or corroboration. Writing tasks have independent current plan criticism before edits
 and acceptance after the stable integrated result. Plan/Review tasks obtain the second useful

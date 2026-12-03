@@ -48,6 +48,7 @@ A pending template/proposal is preparation, not permission to work alone or edit
 | `selection.selectionSchema`, `discovery` | New selections use `ai-development-workflow/selection-v2` and a current `ai-development-workflow/discovery-v1` receipt. Legacy selections remain readable but require discovery reconciliation before new execution. |
 | `selection.mode` | Concrete `plan`, `build`, `review` or `loop`. Auto/XR are selector/alias provenance, not unresolved execution modes. |
 | `selection.originMode` | Optional selector provenance, e.g. Auto. |
+| `selection.autoAssessment` | For Auto, the returned distinct Investigator's identity, result and observed evidence; bind it to the completed worker roster before admission. |
 | `selection.routing` | Exact inspected impact fields below. |
 | `selection.uiContext` | Boolean `applicable`, `kind: none|mechanical|design|shared`, and concrete `reason`. False applies only to none. |
 | `selection.verificationContext` | Boolean `required`, unique `triggers` and concrete `reason`; required is true exactly when triggers are nonempty. |
@@ -93,7 +94,8 @@ GVR/GPR stays Reviewer; the second actual Reviewer/Verifier examines a consequen
 For `artifacts/workflow-selection.json`, use the same current `mode`, `routing`, `uiContext`,
 `verificationContext`, `delegation`, `reviewPolicy` and `phases`, alongside the catalogue's existing
 selection fields/fingerprint. Do not maintain a weaker duplicate staffing definition.
-The router's optional `--decision` accepts exactly `mode`, `routing`, `uiContext`, `verificationContext`.
+The router's optional `--decision` accepts exactly `mode`, `routing`, `uiContext`, `verificationContext`, `intentBoundary`, `reviewKind` and `autoAssessment`. `intentBoundary` is `write-authorized`, `plan-only` or `read-only`; `reviewKind` is `research`, `check` or `standalone` for Review and `null` otherwise. Auto requires `autoAssessment` with distinct `coordinatorId` and returned `workerId`, substantive `result` and nonempty source `evidence`; explicit modes use `null`. The host must verify the actual worker dispatch and result, then compare all declarations with the user's request. A structurally valid receipt alone cannot authenticate a worker.
+Copy that Auto assessment into `selection.autoAssessment` and record the completed Investigator under `roster.workers` with its applied `agents/investigator/agent.md` profile and the same observed evidence references. Admission checks this binding whenever `selection.originMode` is `auto`; changing it reopens the current criticism binding. A returned preselection worker is not a new planned dispatch in the resolved mode schedule.
 It supplies diagnostic routing/duties, not actual worker evidence or execution admission.
 
 The discovery receipt contains the literal initial query, optional source-refined query, current

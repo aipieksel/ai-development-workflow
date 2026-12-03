@@ -856,7 +856,7 @@ def search_resources(initial_query, search_index, *, refined_query=None, limit=5
         raise ValueError("Unknown discovery kinds: " + ", ".join(sorted(unknown)))
     kind_group = {"recipe": "recipe", "specialist": "specialist", "reference": "reference",
                   "stage": "operation", "command": "operation", "mode": "operation", "capability": "operation"}
-    scored = []
+    scored, eligible = [], {}
     for resource in search_index["resources"]:
         group = kind_group[resource["kind"]]
         if group not in allowed:
@@ -892,10 +892,13 @@ def search_resources(initial_query, search_index, *, refined_query=None, limit=5
         if excluded_context:
             score -= 20 * len(excluded_context)
             matches.append({"field": "explicit-exclusion", "terms": excluded_context})
-        if score > 0:
-            scored.append({"id": resource["id"], "kind": resource["kind"], "group": group,
-                           "title": resource["title"], "path": resource["path"],
-                           "score": score, "matched": matches, "related": resource["related"]})
+        if score >= 0:
+            row = {"id": resource["id"], "kind": resource["kind"], "group": group,
+                   "title": resource["title"], "path": resource["path"],
+                   "score": score, "matched": matches, "related": resource["related"]}
+            eligible[row["id"]] = row
+            if score:
+                scored.append(row)
     # A relevant recipe makes its declared lenses visible without forcing their selection.
     recipe_scores = {row["id"]: row["score"] for row in scored if row["kind"] == "recipe"}
     boosts = Counter()
@@ -904,6 +907,8 @@ def search_resources(initial_query, search_index, *, refined_query=None, limit=5
             for related in resource["related"]:
                 if related.startswith("specialist:"):
                     boosts[related] = max(boosts[related], max(1, recipe_scores[resource["id"]] // 4))
+    matched_ids = {row["id"] for row in scored}
+    scored.extend(eligible[identity] for identity in boosts if identity in eligible and identity not in matched_ids)
     for row in scored:
         if row["id"] in boosts:
             row["score"] += boosts[row["id"]]
@@ -1040,7 +1045,7 @@ def validate_selection(selection, catalog, search_index=None, *, execution=False
         errors.append("Selection must be an object")
         return result
     allowed = {"selectionSchema", "discovery", "catalogueFingerprint", "intent", "request", "evaluated", "chain", "specialists", "existingEvidence", "uiContext", "reason",
-               "mode", "originMode", "routing", "delegation", "reviewPolicy", "phases", "verificationContext"}
+               "mode", "originMode", "autoAssessment", "routing", "delegation", "reviewPolicy", "phases", "verificationContext"}
     if set(selection) - allowed:
         errors.append("Unknown selection fields: " + ", ".join(sorted(set(selection) - allowed)))
     if selection.get("catalogueFingerprint") != catalog["catalogueFingerprint"]:
@@ -1069,7 +1074,7 @@ def validate_selection(selection, catalog, search_index=None, *, execution=False
     from task_policy import validate_policy
     from workflow_contract import SCHEMA, selection as contract_selection
     policy_selection = {key: selection.get(key) for key in
-                        ("mode", "originMode", "reason", "routing", "delegation", "reviewPolicy", "phases", "uiContext", "verificationContext")}
+                        ("mode", "originMode", "autoAssessment", "reason", "routing", "delegation", "reviewPolicy", "phases", "uiContext", "verificationContext")}
     policy_selection["workflow"] = "catalogue-selection"
     try:
         # Reuse the contract's ordered phase representation and its exact policy.

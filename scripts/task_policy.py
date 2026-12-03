@@ -109,7 +109,7 @@ def pending_routing():
 
 
 def policy_binding(selection):
-    result = {key: selection.get(key) for key in ("selectionSchema", "discovery", "workflow", "mode", "originMode", "reviewPolicy", "routing", "delegation", "uiContext", "verificationContext")}
+    result = {key: selection.get(key) for key in ("selectionSchema", "discovery", "workflow", "mode", "originMode", "autoAssessment", "reviewPolicy", "routing", "delegation", "uiContext", "verificationContext")}
     result["registryFingerprint"] = load_registry()["fingerprint"]
     return result
 
@@ -308,6 +308,18 @@ def validate_actual_workers(contract, *, completing=False, work_hash=None):
     workers = {row["id"]: row for row in roster["workers"]}
     actors = set(workers) | {coordinator}
     applied = {(row["ownerId"], row["name"]) for row in roster["profiles"]}
+    if selected.get("originMode") == "auto":
+        assessment = selected.get("autoAssessment")
+        _require(isinstance(assessment, dict) and set(assessment) == {"coordinatorId", "workerId", "result", "evidence"}
+                 and _text(assessment.get("coordinatorId")) and _text(assessment.get("workerId"))
+                 and assessment["workerId"] not in {coordinator, assessment["coordinatorId"]}
+                 and _authored(assessment.get("result")) and _strings(assessment.get("evidence"), nonempty=True),
+                 "Auto admission needs a returned assessment from a distinct actual worker")
+        worker = workers.get(assessment["workerId"])
+        _require(worker is not None and worker["status"] == "completed"
+                 and set(assessment["evidence"]) <= set(worker["evidence"])
+                 and (assessment["workerId"], INVESTIGATOR) in applied,
+                 "Auto assessment must match a completed Investigator and observed roster evidence")
     assignments = {row["id"]: row for row in selected["delegation"]["assignments"]}
     resolved = requirements["resolvedAssignments"]
     _require(bool(workers), "at least one actual worker is required during admission; plans/profiles are not dispatch")

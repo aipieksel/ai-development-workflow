@@ -11,9 +11,12 @@ rejection of every unrelated command, recipe or profile.
 
 Read the latest request, adopted context, corrections and applicable project rules. Identify
 the outcome, read/write boundary, sources, deliverables, protected behavior, target inventory,
-existing evidence and available tools. If source inspection is needed to choose responsibly,
-announce a provisional read-only assessment, its approach and the real agent count first,
-then assign the actual assessment to a worker before relying on its findings.
+existing evidence and available tools. For every task-bearing Auto invocation, announce a
+provisional read-only assessment and dispatch a real Investigator outside the coordinator.
+Give that worker the request, initial discovery and relevant source; inspect its returned
+recommendation on mode, impact and specialist lenses before final selection. Record the real
+worker ID and result. A planned assignment, profile label or coordinator self-assessment is
+insufficient; if dispatch is unavailable, keep Auto unresolved and report the blocker.
 
 Use [task contracts](task-contracts.md) to distinguish reconstruction, adaptation, exploration,
 correction, integration and analysis. Inspect the actual stack and owners; a keyword alone
@@ -153,7 +156,7 @@ Its pass checks structural consistency of the selected chain, not source freshne
 completed criticism, worker authenticity or permission. Apply the separate execution admission.
 
 The optional router argument `--decision <file>` consumes the host's explicit
-`{"mode": <concrete-mode>, "routing": <routing-object>, "uiContext": <ui-object>, "verificationContext": <verification-object>}` decision. It resolves known local
+`{"mode": <concrete-mode>, "routing": <routing-object>, "uiContext": <ui-object>, "verificationContext": <verification-object>, "intentBoundary": <boundary>, "reviewKind": <kind-or-null>, "autoAssessment": <worker-receipt-or-null>}` decision. The host must declare `intentBoundary` as `write-authorized`, `plan-only` or `read-only`; Build and Loop require `write-authorized`, Plan requires `plan-only` or `read-only`, and Review requires `read-only`. For Review, declare `reviewKind` as `research`, `check` or `standalone`; other modes use `null`. Auto requires `autoAssessment` with distinct `coordinatorId` and returned `workerId`, a substantive `result`, and nonempty source `evidence`; explicit modes use `null`. The helper rejects missing or conflicting declarations, but the host must verify the real dispatch/result and compare all declarations with the actual request. It resolves known local
 Build to GB and broad Build to GA while preserving explicit control semantics. Unknown impact
 still needs assessment. The helper does not infer these facts from keywords or provide actual
 worker evidence; keep assignments and their results in the selected task contract.

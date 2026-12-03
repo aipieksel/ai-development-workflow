@@ -1,6 +1,6 @@
 # Complete AI Development Workflow catalogue
 
-Catalogue fingerprint: `a8d9edaf6c1359af93f15a718ee12522c38f01a3f489d204081283ffebf31376`
+Catalogue fingerprint: `b46bfcc439e7506daa7860e53dfc0e8d4c989014d6b55688ca8d3ae04122390f`
 
 Reference material for selected work. Load relevant handlers and their prerequisites; specialist lenses inherit the chosen operation's scope.
 
@@ -8,7 +8,7 @@ Reference material for selected work. Load relevant handlers and their prerequis
 
 | Mode | Purpose | Scope |
 | --- | --- | --- |
-| auto | Resolve a concrete mode and source-grounded Fast/Architect routing, then assign actual workers. | task-defined |
+| auto | Use a real Investigator to assess the task, resolve a concrete mode and source-grounded routing, then assign actual workers. | task-defined |
 | plan | Delegate planning, criticize the plan and stop before product changes. | record-only |
 | build | Use a specialist executor and independent plan/result review for the authorized change. | repo-write-scoped |
 | review | Delegate meaningful inspection and report findings without implementing repairs. | record-only |

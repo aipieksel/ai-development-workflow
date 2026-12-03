@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[3] / "scripts"))
 from workflow_log import traced
 from workflow_contract import validate_quick, BOUNDARY
-from checklist_payload import checklist_rows, unfenced_lines
+from checklist_parser import checklist_rows, unfenced_lines
 
 
 SOURCE_ID_RE = re.compile(r"^(#{1,6})\s+(?P<id>S\d+(?:\.\d+)*)\b")

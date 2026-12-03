@@ -5,7 +5,7 @@
     {
       "id": "auto",
       "label": "Auto",
-      "summary": "Resolve a concrete mode and source-grounded Fast/Architect routing, then assign actual workers.",
+      "summary": "Use a real Investigator to assess the task, resolve a concrete mode and source-grounded routing, then assign actual workers.",
       "instructions": "references/automatic-selection.md",
       "writeScope": "task-defined",
       "stages": "",

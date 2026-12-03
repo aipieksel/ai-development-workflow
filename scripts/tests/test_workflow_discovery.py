@@ -43,6 +43,13 @@ class WorkflowDiscoveryTests(unittest.TestCase):
                         {match["field"] for match in plugin["matched"]})
         self.assertTrue(report["candidateOnly"])
 
+    def test_recipe_recommendation_can_seed_a_specialist_without_word_match(self):
+        report = search_resources("plugin", self.index)
+        self.assertIn("recipe:plugin-evolution", self.ids(report, "recipes"))
+        specialist = next(row for row in report["groups"]["specialists"]
+                          if row["id"] == "specialist:artifact-delivery")
+        self.assertEqual([match["field"] for match in specialist["matched"]], ["recipe-recommendation"])
+
     def test_visual_correction_surfaces_visual_recipe_and_lenses(self):
         report = search_resources(
             "Repair the wrong typography spacing and component states in the rendered page",

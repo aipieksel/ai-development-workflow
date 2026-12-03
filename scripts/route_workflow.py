@@ -163,6 +163,7 @@ def _with_workflow_contract(result: dict) -> dict:
             "requiresActualWorkers": True, "minimumContributors": 2,
             "requiresUsefulContributions": True, "requiresAllAuthorIndependence": True,
             "requiresRoutingDecision": True,
+            "autoSelectionRequiresExternalWorker": result["action"] == "auto" or result.get("originMode") == "auto",
         }
     return result
 
@@ -206,10 +207,32 @@ def apply_routing_decision(result, decision=None):
     result["routingStatus"] = "needs-source-grounded-decision"
     if decision is None:
         return _with_workflow_contract(result)
-    if not isinstance(decision, dict) or set(decision) != {"mode", "routing", "uiContext", "verificationContext"}:
-        raise ValueError("Routing decision needs exactly mode, routing, uiContext and verificationContext; actual assignments remain in the selected task contract")
+    if not isinstance(decision, dict) or set(decision) != {"mode", "routing", "uiContext", "verificationContext", "intentBoundary", "reviewKind", "autoAssessment"}:
+        raise ValueError("Routing decision needs exactly mode, routing, uiContext, verificationContext, intentBoundary, reviewKind and autoAssessment; actual assignments remain in the selected task contract")
+    assessment = decision["autoAssessment"]
+    if result["action"] == "auto":
+        if (not isinstance(assessment, dict) or set(assessment) != {"coordinatorId", "workerId", "result", "evidence"}
+                or not all(isinstance(assessment.get(key), str) and assessment[key].strip()
+                           for key in ("coordinatorId", "workerId", "result"))
+                or assessment["coordinatorId"] == assessment["workerId"]
+                or not isinstance(assessment["evidence"], list) or not assessment["evidence"]
+                or not all(isinstance(item, str) and item.strip() for item in assessment["evidence"])):
+            raise ValueError("Auto needs a returned assessment from an actual worker distinct from the coordinator")
+    elif assessment is not None:
+        raise ValueError("Only Auto may supply an autoAssessment worker receipt")
     requirements = routing_requirements(decision["mode"], decision["routing"], decision["uiContext"], decision["verificationContext"])
     mode = decision["mode"]
+    boundary = decision["intentBoundary"]
+    if not isinstance(boundary, str) or boundary not in {"read-only", "plan-only", "write-authorized"}:
+        raise ValueError("Routing decision needs a declared intentBoundary")
+    if (mode in {"build", "loop"} and boundary != "write-authorized"
+            or mode == "plan" and boundary not in {"plan-only", "read-only"}
+            or mode == "review" and boundary != "read-only"):
+        raise ValueError("Routing decision mode conflicts with declared intentBoundary")
+    if (mode == "review" and (not isinstance(decision["reviewKind"], str)
+                              or decision["reviewKind"] not in {"research", "check", "standalone"})
+            or mode != "review" and decision["reviewKind"] is not None):
+        raise ValueError("Review requires research, check or standalone reviewKind; other modes require null")
     if explicit_mode and explicit_mode != mode:
         raise ValueError("Routing decision cannot change the explicit concrete mode or operation intent")
     if result.get("intentBoundary") in {"read-only", "plan-only"} and mode in {"build", "loop"}:
@@ -225,6 +248,7 @@ def apply_routing_decision(result, decision=None):
         else:
             result = primary_mode_route(mode, request)
         result["originMode"] = "auto"
+    result["intentBoundary"] = result.get("intentBoundary", boundary)
     result.update(resolvedMode=mode, routingDecision=copy.deepcopy(decision),
                   routingRequirements=requirements,
                   routingStatus="resolved" if requirements["impactResolved"] else "assessment-required")
@@ -585,10 +609,15 @@ def _execution_schedule(result: dict) -> list[dict]:
         ]
     if result["action"] == "mode" and result.get("mode") in {"plan", "build", "review"}:
         if result["mode"] == "review":
+            review_kind = result.get("routingDecision", {}).get("reviewKind", "standalone")
+            primary = {"research": ("investigator", "agents/investigator/agent.md", ["assess-codebase"]),
+                       "check": ("verification-engineer", "agents/verification-engineer/agent.md", ["run-tests"]),
+                       "standalone": ("code-reviewer", "agents/code-reviewer/agent.md", ["review-code"])}[review_kind]
             return [{"kind": "review", "operation": operation,
                      "owner": "worker" if operation == "inspect_current_work" else "coordinator",
-                     **({"agent": "code-reviewer", "file": "agents/code-reviewer/agent.md"}
-                        if operation == "inspect_current_work" else {}), "writeScope": "record-only"}
+                     **({"agent": primary[0], "file": primary[1], "capabilities": primary[2]}
+                        if operation == "inspect_current_work" else {}),
+                     "writeScope": "test-output-only" if review_kind == "check" and operation == "inspect_current_work" else "record-only"}
                     for operation in ("capture_scope", "plan_inspection", "criticize_inspection_plan", "inspect_current_work", "report_findings")]
         schedule = [{"kind": "stage", "stage": stage, "owner": "coordinator", "writeScope": "record-only"}
                     for stage in "012"]
@@ -669,10 +698,23 @@ def _execution_schedule(result: dict) -> list[dict]:
     return schedule
 
 
+def _auto_assessment_schedule() -> list[dict]:
+    return [
+        {"kind": "prerequisite", "operation": "bound-auto-assessment-scope-and-brief-worker"},
+        {"kind": "agent", "agent": "investigator", "family": "investigator",
+         "file": "agents/investigator/agent.md", "capabilities": ["assess-codebase"],
+         "operation": "assess_auto_route", "writeScope": "read-only", "workerGroup": "auto-assessor",
+         "question": "Inspect the actual request and source; recommend mode, impact and relevant specialist lenses."},
+        {"kind": "reconcile", "operation": "inspect-worker-result-before-auto-decision"},
+    ]
+
+
 def execution_schedule(result: dict) -> list[dict]:
     """Describe canonical duties and distinct worker groups, never real dispatch."""
     if result.get("resumeSelectedWorkflow"):
         return _execution_schedule(result)
+    if result["action"] == "auto" and not result.get("routingDecision"):
+        return _auto_assessment_schedule()
     requirements = result.get("routingRequirements", {})
     registry = load_registry()
     if requirements.get("assessmentRequired"):
@@ -802,7 +844,7 @@ def main() -> int:
     parser.add_argument("--selected-preset")
     parser.add_argument("--selected-mode", help="Public mode context: auto, plan, build, review or loop (XR alias); separate from a G preset")
     parser.add_argument("--project-root", help="Explicit project root for optional diagnostics")
-    parser.add_argument("--decision", type=Path, help="JSON file with mode, routing, uiContext and verificationContext; source-grounded declarations, never dispatch receipts")
+    parser.add_argument("--decision", type=Path, help="JSON file with mode, routing, uiContext, verificationContext, intentBoundary, reviewKind and autoAssessment; host-verified worker receipts remain required")
     parser.add_argument("--schedule", action="store_true", help="Describe planned order; does not execute it")
     args = parser.parse_args()
     try:

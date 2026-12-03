@@ -43,6 +43,9 @@ Use [automatic selection](automatic-selection.md) and the shared [routing rules]
 to determine the concrete mode, actual outcome, scope, inspected impact and required real
 assignments. Known localized Build work uses GB/Ponytail and Fast Engineer. Broad/shared
 effects require Architect advice before the final plan; uncertain impact requires investigation.
+Every task-bearing Auto request first dispatches an actual Investigator outside the coordinator,
+inspects its returned mode/impact/specialist assessment and records its real identity. The
+two-worker task minimum remains in force after that assessment.
 Load the relevant handler/profile dependencies progressively.
 Do not force every task through G1, a complete build chain, or every catalogue entry.
 Research, review, planning and bounded corrections stay proportional. Selected read-only
