@@ -254,6 +254,8 @@ Pick the archive that matches your host and extract the **entire package**—cop
 | `ai-development-workflow-2.0-local-skill.zip` | `SKILL.md` and complete runtime directories directly at the archive root | Extract into a folder named `ai-development-workflow` inside your local host's supported skill directory. |
 | **Source checkout** | Canonical skill at repo root plus dev/build/test tools | Inspect, customize, test, and build both release archives from one source. |
 
+Download the published 2.0 archives: [local skill ZIP](https://github.com/aipieksel/ai-development-workflow/raw/main/dist/ai-development-workflow-2.0-local-skill.zip), [plugin ZIP](https://github.com/aipieksel/ai-development-workflow/raw/main/dist/ai-development-workflow-2.0-plugin.zip), and [SHA-256 checksums](https://github.com/aipieksel/ai-development-workflow/raw/main/dist/SHA256SUMS.txt).
+
 - Both exports ship complete fresh builds—including README, CHANGELOG, 41 command handlers, 6 core role families, 37 capability selectors, legacy role compatibility entries, 21 specialist lenses, references, catalogues, runtime helpers, and a `PACKAGE-CONTENTS.json` manifest with byte sizes and SHA-256 hashes.
 - The builder outputs machine-versioned archives (`ai-development-workflow-v2.0.0-plugin.zip` and `ai-development-workflow-v2.0.0-local-skill.zip`). Release staging keeps those exact verified bytes, stages public filenames with `2.0`, and writes `SHA256SUMS.txt`.
 - **Requirements:** Python **3.10+** (standard library only) for helper scripts. Core instructions can be read without Python, though missing required execution helpers cannot be reported as passed admission gates.

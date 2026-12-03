@@ -1,0 +1,2 @@
+1a845d9b58f8b2af3124f4059545648a45f1b40ec304c1d1a8f272c8a7678208  ai-development-workflow-2.0-local-skill.zip
+7a54e99b38fb43ae72105a1e98bbcb093daaaf7c39aa9e5db15b5c327673da87  ai-development-workflow-2.0-plugin.zip
